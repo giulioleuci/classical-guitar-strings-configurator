@@ -1,12 +1,16 @@
-import { Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Copy, MoreHorizontal, Trash2 } from 'lucide-react';
 import { useStringLab } from '@/hooks/use-string-lab';
 import { useToast } from '@/hooks/use-toast';
 import { ConfirmDelete } from '@/components/ConfirmDelete';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { href } from '@/lib/router';
+import type { CustomSet } from '@/domain/types';
 
 export function SavedSetsView() {
   const lab = useStringLab();
   const { toast } = useToast();
+  const [doomed, setDoomed] = useState<CustomSet | null>(null);
   const sets = lab.savedSets;
 
   return (
@@ -21,46 +25,65 @@ export function SavedSetsView() {
           </a>
         </div>
       ) : (
-        <ul className="mt-8 border-t">
+        <ul className="mt-8 grid gap-3 md:grid-cols-2">
           {sets.map((s) => {
             const tensions = lab.brands.find((b) => b.id === s.brandId)?.tensions ?? [];
             const t = String(tensions.findIndex((x) => x.label === s.tensionLabel));
             return (
-              <li key={s.id} className="flex items-start justify-between gap-4 border-b py-5">
-                <div className="min-w-0">
-                  <p className="display break-words text-xl text-primary">{s.generatedCode}</p>
-                  <p className="mt-1 font-semibold">
-                    {s.brandName}: {s.trebleName} e {s.bassName}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {s.tensionLabel}
-                    {!!s.totalTensionKg && `, ${s.totalTensionKg} kg (${s.totalTensionLbs} lbs)`}
-                    {`. Salvato il ${new Date(s.createdAt).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' })}`}
-                  </p>
-                  <a
-                    href={href('/componi', { m: s.brandId, c: s.trebleId, b: s.bassId, t })}
-                    className="inline-block py-2 text-sm font-bold text-primary underline-offset-4 hover:underline"
-                  >
+              <li key={s.id} className="flex flex-col rounded-xl border bg-card p-5">
+                <p className="display break-words text-2xl text-primary">{s.generatedCode}</p>
+                <p className="mt-2 font-semibold">
+                  {s.brandName}: {s.trebleName} e {s.bassName}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {s.tensionLabel}
+                  {!!s.totalTensionKg && `, ${s.totalTensionKg} kg (${s.totalTensionLbs} lbs)`}
+                </p>
+                <p className="mb-4 text-sm text-muted-foreground">
+                  Salvato il {new Date(s.createdAt).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' })}
+                </p>
+                <div className="mt-auto flex gap-2">
+                  <a href={href('/componi', { m: s.brandId, c: s.trebleId, b: s.bassId, t })} className="btn-primary flex-1">
                     Riapri
                   </a>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger className="btn-line !px-3" aria-label={`Azioni per ${s.generatedCode}`}>
+                      <MoreHorizontal className="h-4 w-4" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
+                        className="min-h-11 gap-2"
+                        onSelect={() =>
+                          navigator.clipboard.writeText(s.generatedCode).then(
+                            () => toast({ title: 'Codice copiato', description: s.generatedCode }),
+                            () => toast({ title: 'Copia non riuscita', variant: 'destructive' })
+                          )
+                        }
+                      >
+                        <Copy className="h-4 w-4" /> Copia codice
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="min-h-11 gap-2 text-destructive" onSelect={() => setDoomed(s)}>
+                        <Trash2 className="h-4 w-4" /> Elimina
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
-                <ConfirmDelete
-                  title="Eliminare il set?"
-                  description={`«${s.generatedCode}» (${s.brandName}) verrà rimosso da questo dispositivo.`}
-                  onConfirm={() => {
-                    lab.deleteSet(s.id!);
-                    toast({ title: 'Set eliminato' });
-                  }}
-                >
-                  <button className="btn-line !px-3 text-destructive" aria-label={`Elimina il set ${s.generatedCode}`}>
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </ConfirmDelete>
               </li>
             );
           })}
         </ul>
       )}
+
+      <ConfirmDelete
+        open={doomed !== null}
+        onOpenChange={(open) => !open && setDoomed(null)}
+        title="Eliminare il set?"
+        description={`«${doomed?.generatedCode}» (${doomed?.brandName}) verrà rimosso da questo dispositivo.`}
+        onConfirm={() => {
+          lab.deleteSet(doomed!.id!);
+          toast({ title: 'Set eliminato' });
+        }}
+      />
     </div>
   );
 }

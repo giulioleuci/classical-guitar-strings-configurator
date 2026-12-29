@@ -66,6 +66,12 @@
   .page-title {
     @apply display text-3xl sm:text-4xl;
   }
+  .tabs-list {
+    @apply flex !h-auto w-full flex-wrap justify-start gap-1 rounded-lg bg-muted p-1 sm:w-auto sm:self-start;
+  }
+  .tab {
+    @apply min-h-10 flex-1 px-4 text-sm font-bold data-[state=active]:bg-card data-[state=active]:text-primary sm:flex-none;
+  }
   /* Scelta singola: un radio nativo nascosto dentro la sua etichetta. */
   .choice {
     @apply relative flex min-h-11 cursor-pointer items-center rounded-md border border-input bg-card px-3 py-2 text-sm font-semibold transition-colors hover:border-primary;

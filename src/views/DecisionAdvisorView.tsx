@@ -3,34 +3,8 @@ import { ArrowRight } from 'lucide-react';
 import { useStringLab } from '@/hooks/use-string-lab';
 import { href } from '@/lib/router';
 import { presetFor } from '@/lib/presets';
-
-function Question({
-  legend,
-  name,
-  options,
-  value,
-  onChange,
-}: {
-  legend: string;
-  name: string;
-  options: string[];
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  return (
-    <fieldset>
-      <legend className="mb-3 font-extrabold">{legend}</legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map((o) => (
-          <label key={o} className="choice">
-            <input type="radio" name={name} checked={o === value} onChange={() => onChange(o)} />
-            {o}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
+import { Picker } from '@/components/Picker';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export function DecisionAdvisorView({ params }: { params: URLSearchParams }) {
   const lab = useStringLab();
@@ -44,6 +18,8 @@ export function DecisionAdvisorView({ params }: { params: URLSearchParams }) {
       (r) => r.trebleMat === wanted.trebleMat && r.bassMat === wanted.bassMat && r.tension === wanted.tension
     );
 
+  const asOptions = (values: string[] = []) => values.map((v) => ({ value: v, label: v }));
+
   const choose = (patch: Partial<typeof manual>) => {
     setManual({ trebleMat: wanted.trebleMat, bassMat: wanted.bassMat, tension: wanted.tension, ...patch });
     if (rule) window.location.replace(href('/guida'));
@@ -52,32 +28,35 @@ export function DecisionAdvisorView({ params }: { params: URLSearchParams }) {
   return (
     <div>
       <h1 className="page-title">Guida alla scelta</h1>
-      <p className="mt-3 max-w-xl text-muted-foreground">
-        Parti da un suono, oppure indica materiali e tensione.
-      </p>
+      <p className="mt-3 max-w-xl text-muted-foreground">Parti da un suono, oppure indica materiali e tensione.</p>
 
       <div className="mt-8 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
-        <div className="space-y-9">
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {lab.decisionMatrix.map((r) => (
-              <li key={r.id}>
-                <a
-                  href={href('/guida', { r: r.id })}
-                  aria-current={r.id === rule?.id ? 'true' : undefined}
-                  className="choice h-full aria-[current]:border-primary aria-[current]:bg-primary aria-[current]:text-primary-foreground"
-                >
-                  {r.toneGoal}
-                </a>
-              </li>
-            ))}
-          </ul>
-          <div className="space-y-6 border-t pt-8">
-            <h2 className="text-xl font-extrabold">Oppure a mano</h2>
-            <Question legend="Cantini" name="tm" options={lab.macroMaterials?.trebles ?? []} value={wanted.trebleMat} onChange={(v) => choose({ trebleMat: v })} />
-            <Question legend="Bassi" name="bm" options={lab.macroMaterials?.basses ?? []} value={wanted.bassMat} onChange={(v) => choose({ bassMat: v })} />
-            <Question legend="Tensione" name="tn" options={lab.standardTensions} value={wanted.tension} onChange={(v) => choose({ tension: v })} />
-          </div>
-        </div>
+        <Tabs defaultValue="suono" className="flex flex-col">
+          <TabsList className="tabs-list">
+            <TabsTrigger value="suono" className="tab">Dal suono</TabsTrigger>
+            <TabsTrigger value="materiali" className="tab">Dai materiali</TabsTrigger>
+          </TabsList>
+          <TabsContent value="suono" className="mt-4">
+            <ul className="grid gap-2">
+              {lab.decisionMatrix.map((r) => (
+                <li key={r.id}>
+                  <a
+                    href={href('/guida', { r: r.id })}
+                    aria-current={r.id === rule?.id ? 'true' : undefined}
+                    className="choice h-full aria-[current]:border-primary aria-[current]:bg-primary aria-[current]:text-primary-foreground"
+                  >
+                    {r.toneGoal}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </TabsContent>
+          <TabsContent value="materiali" className="mt-4 grid gap-2">
+            <Picker label="Cantini" value={wanted.trebleMat} options={asOptions(lab.macroMaterials?.trebles)} onChange={(v) => choose({ trebleMat: v })} />
+            <Picker label="Bassi" value={wanted.bassMat} options={asOptions(lab.macroMaterials?.basses)} onChange={(v) => choose({ bassMat: v })} />
+            <Picker label="Tensione" value={wanted.tension} options={asOptions(lab.standardTensions)} onChange={(v) => choose({ tension: v })} />
+          </TabsContent>
+        </Tabs>
 
         <section aria-live="polite" aria-label="Proposte per marca" className="rounded-xl border bg-card p-5 lg:sticky lg:top-20">
           {!complete ? (

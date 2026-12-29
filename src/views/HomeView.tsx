@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useStringLab } from '@/hooks/use-string-lab';
 import { StringBed } from '@/components/StringBed';
+import { BrandPicker } from '@/components/Picker';
 import { href } from '@/lib/router';
 import { defaultTensionIndex } from '@/lib/presets';
 
@@ -35,41 +36,37 @@ export function HomeView() {
   return (
     <>
       <section className="bg-field text-white">
-        <div className="wrap pb-10 pt-10 sm:pt-16">
-          <h1 className="display max-w-4xl text-[2.15rem] sm:text-6xl lg:text-7xl">
-            Sei corde, scelte guardando i numeri.
-          </h1>
-          <p className="mt-5 max-w-xl text-base text-white/80 sm:text-lg">
-            Componi il set per la tua chitarra classica e confronta diametri e tensioni prima di comprarlo.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <a href={href('/componi')} className="btn bg-brass text-foreground hover:bg-white">
-              Componi il tuo set <ArrowRight className="h-4 w-4" />
-            </a>
-            <a href={href('/guida')} className="btn border border-white/40 hover:bg-white/10">
-              Parti dal suono
-            </a>
+        <div className="wrap grid items-center gap-10 py-10 sm:py-16 lg:grid-cols-2">
+          <div>
+            <h1 className="display text-[2.15rem] sm:text-5xl">Sei corde, scelte guardando i numeri.</h1>
+            <p className="mt-5 max-w-xl text-base text-white/80 sm:text-lg">
+              Componi il set per la tua chitarra classica e confronta diametri e tensioni prima di comprarlo.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <a href={href('/componi')} className="btn bg-brass text-foreground hover:bg-white">
+                Componi il tuo set <ArrowRight className="h-4 w-4" />
+              </a>
+              <a href={href('/guida')} className="btn border border-white/40 hover:bg-white/10">
+                Parti dal suono
+              </a>
+            </div>
           </div>
 
-          <div className="mt-10 min-h-[19rem] border-t border-white/20 pt-5 sm:mt-14">
-            <div className="mb-3 flex flex-wrap gap-1" role="group" aria-label="Marca mostrata">
-              {brands.map((b) => (
-                <button
-                  key={b.id}
-                  onClick={() => setBrandId(b.id)}
-                  aria-pressed={b.id === brand?.id}
-                  className="min-h-10 rounded-md px-3 text-sm font-semibold text-white/80 hover:bg-white/10 aria-pressed:bg-white aria-pressed:text-field"
-                >
-                  {b.name}
-                </button>
-              ))}
-            </div>
+          <div className="min-h-[24rem] rounded-xl border border-white/20 bg-white/5 p-4 sm:p-5">
+            {brand && <BrandPicker brands={brands} value={brand.id} onChange={setBrandId} />}
             {brand && current?.specs && (
               <>
-                <StringBed specs={current.specs} trebleName={brand.trebles[0].name} bassMaterial={brand.basses[0].material} />
-                <p className="mt-4 text-sm text-white/75">
-                  {brand.trebles[0].name} e {brand.basses[0].name}, {current.tension.label}. Spessori in scala tra loro.
-                </p>
+                <div className="mt-4">
+                  <StringBed specs={current.specs} trebleName={brand.trebles[0].name} bassMaterial={brand.basses[0].material} />
+                </div>
+                <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-white/20 pt-3">
+                  <p className="max-w-[18rem] text-sm text-white/75">
+                    {brand.trebles[0].name} e {brand.basses[0].name}, {current.tension.label}.
+                  </p>
+                  <a href={href('/componi', { m: brand.id })} className="btn bg-white text-field hover:bg-brass hover:text-foreground">
+                    Modifica questo set
+                  </a>
+                </div>
               </>
             )}
           </div>

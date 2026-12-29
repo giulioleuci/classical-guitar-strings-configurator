@@ -28,7 +28,7 @@ src/
 │   ├── SavedSetsView.tsx
 │   └── DatabaseEditorView.tsx
 ├── lib/             # router.ts (hash routing), presets.ts
-└── components/      # StringBed, ConfirmDelete, ui/ (shadcn)
+└── components/      # StringBed, Picker (all choice menus), ConfirmDelete, ui/ (shadcn)
 ```
 
 ## Key Patterns

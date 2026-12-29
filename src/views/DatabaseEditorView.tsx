@@ -1,5 +1,8 @@
-import { useState } from 'react';
-import { Plus, Trash2, Pencil, Download, Upload } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { BrandPicker } from '@/components/Picker';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Plus, Trash2, Pencil, Download, Upload, ChevronDown } from 'lucide-react';
 import { useStringLab } from '@/hooks/use-string-lab';
 import { useToast } from '@/hooks/use-toast';
 import { ConfirmDelete } from '@/components/ConfirmDelete';
@@ -213,11 +216,20 @@ function BrandEditor({ brand }: { brand: Brand }) {
   const materials = lab.macroMaterials || { basses: [], trebles: [] };
 
   return (
-    <div className="space-y-10">
-      <StringList brand={brand} kind="treble" materials={materials.trebles} />
-      <StringList brand={brand} kind="bass" materials={materials.basses} />
+    <Tabs defaultValue="treble" className="flex flex-col">
+      <TabsList className="tabs-list">
+        <TabsTrigger value="treble" className="tab">Cantini ({brand.trebles.length})</TabsTrigger>
+        <TabsTrigger value="bass" className="tab">Bassi ({brand.basses.length})</TabsTrigger>
+        <TabsTrigger value="tension" className="tab">Tensioni ({brand.tensions.length})</TabsTrigger>
+      </TabsList>
+      <TabsContent value="treble" className="mt-5">
+        <StringList brand={brand} kind="treble" materials={materials.trebles} />
+      </TabsContent>
+      <TabsContent value="bass" className="mt-5">
+        <StringList brand={brand} kind="bass" materials={materials.basses} />
+      </TabsContent>
 
-      <section>
+      <TabsContent value="tension" className="mt-5">
         <div className="mb-2 flex items-center justify-between gap-3">
           <h3 className="text-xl font-extrabold">Tensioni</h3>
           <TensionEditDialog
@@ -245,7 +257,7 @@ function BrandEditor({ brand }: { brand: Brand }) {
             </li>
           ))}
         </ul>
-      </section>
+      </TabsContent>
 
       <ConfirmDelete
         title={`Eliminare ${brand.name}?`}
@@ -255,9 +267,9 @@ function BrandEditor({ brand }: { brand: Brand }) {
           toast({ title: 'Marca eliminata' });
         }}
       >
-        <button className="btn-line text-destructive"><Trash2 className="h-4 w-4" />Elimina la marca {brand.name}</button>
+        <button className="btn-line mt-10 self-start text-destructive"><Trash2 className="h-4 w-4" />Elimina la marca {brand.name}</button>
       </ConfirmDelete>
-    </div>
+    </Tabs>
   );
 }
 
@@ -314,6 +326,7 @@ export function DatabaseEditorView() {
   const { toast } = useToast();
   const brands = lab.brands || [];
   const [brandId, setBrandId] = useState('');
+  const fileInput = useRef<HTMLInputElement>(null);
   const brand = brands.find((b) => b.id === brandId) ?? brands[0];
 
   const handleExport = async () => {
@@ -370,23 +383,26 @@ export function DatabaseEditorView() {
         Tutto resta in questo browser. Esporta un backup prima di modificare o cambiare dispositivo.
       </p>
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        <button onClick={handleExport} className="btn-primary"><Download className="h-4 w-4" />Esporta backup (JSON)</button>
-        <label className="btn-line cursor-pointer focus-within:border-primary">
-          <input type="file" accept="application/json" onChange={handleImport} className="sr-only" />
-          <Upload className="h-4 w-4" />Importa backup
-        </label>
-        <button onClick={handleExportCSV} className="btn-line"><Download className="h-4 w-4" />Set salvati in CSV</button>
-      </div>
-
-      <div className="mt-12 flex flex-wrap items-center gap-2">
-        {brands.map((b) => (
-          <label key={b.id} className="choice">
-            <input type="radio" name="editor-brand" checked={b.id === brand?.id} onChange={() => setBrandId(b.id)} />
-            {b.name}
-          </label>
-        ))}
+      <input ref={fileInput} type="file" accept="application/json" onChange={handleImport} className="hidden" />
+      <div className="mt-6 flex max-w-3xl flex-wrap items-stretch gap-2">
+        {brand && <BrandPicker brands={brands} value={brand.id} onChange={setBrandId} className="w-full sm:w-72" />}
         <NewBrandDialog onCreated={setBrandId} />
+        <DropdownMenu>
+          <DropdownMenuTrigger className="btn-primary sm:ml-auto">
+            Backup <ChevronDown className="h-4 w-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem className="min-h-11 gap-2" onSelect={handleExport}>
+              <Download className="h-4 w-4" /> Esporta tutto (JSON)
+            </DropdownMenuItem>
+            <DropdownMenuItem className="min-h-11 gap-2" onSelect={() => fileInput.current?.click()}>
+              <Upload className="h-4 w-4" /> Importa un backup
+            </DropdownMenuItem>
+            <DropdownMenuItem className="min-h-11 gap-2" onSelect={handleExportCSV}>
+              <Download className="h-4 w-4" /> Set salvati in CSV
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <div className="mt-8 max-w-3xl">{brand && <BrandEditor key={brand.id} brand={brand} />}</div>
