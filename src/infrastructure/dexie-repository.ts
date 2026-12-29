@@ -156,6 +156,8 @@ export class DexieStringRepository implements IStringRepository {
 
   async importAll(json: string): Promise<void> {
     const data = JSON.parse(json) as SeedData & { savedSets?: CustomSet[] };
+    // Senza questo controllo un JSON qualsiasi (es. {}) svuoterebbe il database.
+    if (!Array.isArray(data?.brands)) throw new Error('Backup non valido: elenco marche mancante');
     const db = getDB();
     await db.transaction('rw', db.brands, db.decisionMatrix, db.savedSets, db.meta, async () => {
       await db.brands.clear();

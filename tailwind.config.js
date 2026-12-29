@@ -10,9 +10,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        serif: ['Newsreader', 'Georgia', 'serif'],
-        display: ['Cinzel', 'serif'],
-        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['"Archivo Variable"', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -51,6 +49,8 @@ export default {
           foreground: 'hsl(var(--destructive-foreground))',
         },
         border: 'hsl(var(--border))',
+        field: 'hsl(var(--field))',
+        brass: 'hsl(var(--brass))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
         chart: {

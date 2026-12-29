@@ -20,13 +20,15 @@ src/
 │   └── index.ts     # GenerateSetCodeUseCase, ManageBrandDataUseCase, etc.
 ├── hooks/           # React hooks
 │   └── use-string-lab.ts # Main data hook (wires usecases to UI)
-├── views/           # Page-level components (5 tabs)
+├── views/           # Page-level components (landing + 5 pages)
+│   ├── HomeView.tsx
 │   ├── SetBuilderView.tsx
 │   ├── DecisionAdvisorView.tsx
 │   ├── CatalogExplorerView.tsx
 │   ├── SavedSetsView.tsx
 │   └── DatabaseEditorView.tsx
-└── components/ui/   # shadcn/ui components
+├── lib/             # router.ts (hash routing), presets.ts
+└── components/      # StringBed, ConfirmDelete, ui/ (shadcn)
 ```
 
 ## Key Patterns
@@ -56,7 +58,9 @@ npm run deploy     # build && gh-pages -d dist
 - Tailwind CSS + shadcn/ui (New York style)
 - Radix UI primitives
 - Lucide icons
-- Google Fonts: Cinzel (display), Newsreader (serif), Plus Jakarta Sans (sans)
+- Font: Archivo variable, self-hosted (`@fontsource-variable/archivo`) so it works offline
+- Hash routing (`#/componi?m=…`); the set builder's state lives in the URL
+- Design tokens in `src/index.css`: cool white, cobalt `--field`/`--primary`, `--brass`; no cream/serif look, no eyebrow labels, no card grids
 
 ## Data Model
 

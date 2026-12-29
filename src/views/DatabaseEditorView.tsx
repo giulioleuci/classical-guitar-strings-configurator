@@ -1,13 +1,10 @@
 import { useState } from 'react';
-import { Plus, Trash2, Pencil, Download, Upload, X } from 'lucide-react';
+import { Plus, Trash2, Pencil, Download, Upload } from 'lucide-react';
 import { useStringLab } from '@/hooks/use-string-lab';
 import { useToast } from '@/hooks/use-toast';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { ConfirmDelete } from '@/components/ConfirmDelete';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -53,10 +50,10 @@ function StringEditDialog({
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
-      <AlertDialogContent className="bg-card border-stone-200/80 shadow-lg">
+      <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="font-display text-lg tracking-tight text-[#2a1810]">{title}</AlertDialogTitle>
-          <AlertDialogDescription className="font-serif italic text-muted-foreground">
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>
             Inserisci o modifica i dettagli del modello di corda.
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -74,7 +71,7 @@ function StringEditDialog({
             <select
               value={material}
               onChange={(e) => setMaterial(e.target.value)}
-              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-2xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-2xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               {materials.map((m) => (
                 <option key={m} value={m}>{m}</option>
@@ -87,8 +84,8 @@ function StringEditDialog({
           </div>
         </div>
         <AlertDialogFooter>
-          <AlertDialogCancel className="border-stone-300">Annulla</AlertDialogCancel>
-          <AlertDialogAction className="bg-primary hover:bg-[#b0451e] text-white font-semibold" onClick={handleSave}>Salva</AlertDialogAction>
+          <AlertDialogCancel>Annulla</AlertDialogCancel>
+          <AlertDialogAction onClick={handleSave}>Salva</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -117,10 +114,10 @@ function TensionEditDialog({
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
-      <AlertDialogContent className="bg-card border-stone-200/80 shadow-lg">
+      <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="font-display text-lg tracking-tight text-[#2a1810]">Nuova Tensione</AlertDialogTitle>
-          <AlertDialogDescription className="font-serif italic text-muted-foreground">
+          <AlertDialogTitle>Nuova Tensione</AlertDialogTitle>
+          <AlertDialogDescription>
             Aggiungi un'opzione di tensione per questa marca.
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -135,210 +132,136 @@ function TensionEditDialog({
           </div>
         </div>
         <AlertDialogFooter>
-          <AlertDialogCancel className="border-stone-300">Annulla</AlertDialogCancel>
-          <AlertDialogAction className="bg-primary hover:bg-[#b0451e] text-white font-semibold" onClick={handleSave}>Salva</AlertDialogAction>
+          <AlertDialogCancel>Annulla</AlertDialogCancel>
+          <AlertDialogAction onClick={handleSave}>Salva</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );
 }
 
-function BrandEditor({ brand }: { brand: Brand }) {
+function StringList({
+  brand,
+  kind,
+  materials,
+}: {
+  brand: Brand;
+  kind: 'treble' | 'bass';
+  materials: string[];
+}) {
   const lab = useStringLab();
   const { toast } = useToast();
-  const macroMats = lab.macroMaterials || { basses: [], trebles: [] };
+  const treble = kind === 'treble';
+  const noun = treble ? 'cantino' : 'basso';
+  const strings = treble ? brand.trebles : brand.basses;
+  const add = treble ? lab.addTrebleString : lab.addBassString;
+  const update = treble ? lab.updateTrebleString : lab.updateBassString;
+  const remove = treble ? lab.deleteTrebleString : lab.deleteBassString;
 
   return (
-    <Card className="border-stone-200/80 bg-card/95 shadow-xs backdrop-blur-xs">
-      <CardHeader className="border-b border-stone-200/60 pb-3">
-        <div className="flex items-center justify-between">
-          <CardTitle className="font-display text-lg font-bold tracking-tight text-[#2a1810]">{brand.name}</CardTitle>
-          <Badge variant="outline" className="border-primary/30 font-mono text-xs text-primary">{brand.strategyKey}</Badge>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-5 p-4">
-        {/* Trebles */}
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Cantini ({brand.trebles.length})
-            </Label>
+    <section>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h3 className="text-xl font-extrabold">{treble ? 'Cantini' : 'Bassi'}</h3>
+        <StringEditDialog
+          title={`Nuovo ${noun}`}
+          initial={{ name: '', code: '', material: materials[0] || '', tone: '' }}
+          materials={materials}
+          onSave={(data) => {
+            add(brand.id, { id: genId(kind[0]), ...data });
+            toast({ title: `Aggiunto: ${data.name}` });
+          }}
+          trigger={<button className="btn-line"><Plus className="h-4 w-4" />Aggiungi {noun}</button>}
+        />
+      </div>
+      <ul className="border-t">
+        {strings.map((s) => (
+          <li key={s.id} className="flex items-center gap-2 border-b py-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-bold">{s.name} {s.code && <span className="font-medium text-muted-foreground">({s.code})</span>}</p>
+              <p className="text-sm text-muted-foreground">{s.material}</p>
+            </div>
             <StringEditDialog
-              title="Nuovo Cantino"
-              initial={{ name: '', code: '', material: macroMats.trebles[0] || '', tone: '' }}
-              materials={macroMats.trebles}
+              title={`Modifica ${noun}`}
+              initial={s}
+              materials={materials}
               onSave={(data) => {
-                lab.addTrebleString(brand.id, { id: genId('t'), ...data });
-                toast({ title: 'Cantino aggiunto' });
+                update(brand.id, { id: s.id, ...data, specs: s.specs });
+                toast({ title: `Aggiornato: ${data.name}` });
               }}
-              trigger={<Button size="sm" variant="outline" className="h-7 text-xs border-stone-300 hover:bg-primary/10 hover:text-primary"><Plus className="mr-1 h-3 w-3" />Aggiungi</Button>}
+              trigger={<button className="btn-line !px-3" aria-label={`Modifica ${s.name}`}><Pencil className="h-4 w-4" /></button>}
             />
-          </div>
-          <div className="space-y-1.5">
-            {brand.trebles.map((t) => (
-              <div key={t.id} className="flex items-center gap-2 rounded-xl border border-stone-200/60 bg-background/80 px-3 py-2 shadow-2xs">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-[#2a1810]">{t.name}</span>
-                    {t.code && <Badge variant="outline" className="text-[10px] border-primary/30 text-primary font-mono tabular-nums">{t.code}</Badge>}
-                  </div>
-                  <p className="text-xs text-muted-foreground">{t.material}</p>
-                </div>
-                <StringEditDialog
-                  title="Modifica cantino"
-                  initial={t}
-                  materials={macroMats.trebles}
-                  onSave={(data) => {
-                    lab.updateTrebleString(brand.id, { id: t.id, ...data, specs: t.specs });
-                    toast({ title: 'Cantino aggiornato' });
-                  }}
-                  trigger={<Button size="icon" variant="ghost" className="h-7 w-7"><Pencil className="h-3.5 w-3.5" /></Button>}
-                />
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-7 w-7 text-destructive hover:bg-destructive/10"
-                  onClick={() => {
-                    lab.deleteTrebleString(brand.id, t.id);
-                    toast({ title: 'Cantino eliminato' });
-                  }}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <Separator className="bg-stone-200/60" />
-
-        {/* Basses */}
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Bassi ({brand.basses.length})
-            </Label>
-            <StringEditDialog
-              title="Nuovo Basso"
-              initial={{ name: '', code: '', material: macroMats.basses[0] || '', tone: '' }}
-              materials={macroMats.basses}
-              onSave={(data) => {
-                lab.addBassString(brand.id, { id: genId('b'), ...data });
-                toast({ title: 'Basso aggiunto' });
+            <ConfirmDelete
+              title={`Eliminare ${s.name}?`}
+              description="La corda e i suoi dati tecnici verranno rimossi."
+              onConfirm={() => {
+                remove(brand.id, s.id);
+                toast({ title: `Eliminato: ${s.name}` });
               }}
-              trigger={<Button size="sm" variant="outline" className="h-7 text-xs border-stone-300 hover:bg-primary/10 hover:text-primary"><Plus className="mr-1 h-3 w-3" />Aggiungi</Button>}
-            />
-          </div>
-          <div className="space-y-1.5">
-            {brand.basses.map((b) => (
-              <div key={b.id} className="flex items-center gap-2 rounded-xl border border-stone-200/60 bg-background/80 px-3 py-2 shadow-2xs">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-[#2a1810]">{b.name}</span>
-                    {b.code && <Badge variant="outline" className="text-[10px] border-primary/30 text-primary font-mono tabular-nums">{b.code}</Badge>}
-                  </div>
-                  <p className="text-xs text-muted-foreground">{b.material}</p>
-                </div>
-                <StringEditDialog
-                  title="Modifica basso"
-                  initial={b}
-                  materials={macroMats.basses}
-                  onSave={(data) => {
-                    lab.updateBassString(brand.id, { id: b.id, ...data, specs: b.specs });
-                    toast({ title: 'Basso aggiornato' });
-                  }}
-                  trigger={<Button size="icon" variant="ghost" className="h-7 w-7"><Pencil className="h-3.5 w-3.5" /></Button>}
-                />
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-7 w-7 text-destructive hover:bg-destructive/10"
-                  onClick={() => {
-                    lab.deleteBassString(brand.id, b.id);
-                    toast({ title: 'Basso eliminato' });
-                  }}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <Separator className="bg-stone-200/60" />
-
-        {/* Tensions */}
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Tensioni ({brand.tensions.length})
-            </Label>
-            <TensionEditDialog
-              onSave={(data) => {
-                lab.addTension(brand.id, data);
-                toast({ title: 'Tensione aggiunta' });
-              }}
-              trigger={<Button size="sm" variant="outline" className="h-7 text-xs border-stone-300 hover:bg-primary/10 hover:text-primary"><Plus className="mr-1 h-3 w-3" />Aggiungi</Button>}
-            />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {brand.tensions.map((t, i) => (
-              <div key={`${t.label}-${i}`} className="flex items-center gap-1.5 rounded-full border border-stone-200/80 bg-background px-3 py-1 text-xs shadow-2xs">
-                <span className="font-semibold text-[#2a1810]">{t.label}</span>
-                <Badge variant="outline" className="border-primary/30 font-mono text-[10px] text-primary tabular-nums">{t.code}</Badge>
-                <button
-                  onClick={() => {
-                    lab.deleteTension(brand.id, i);
-                    toast({ title: 'Tensione eliminata' });
-                  }}
-                  className="ml-1 text-destructive/80 hover:text-destructive transition-colors"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <Separator className="bg-stone-200/60" />
-
-        {/* Delete brand */}
-        <div className="flex justify-end">
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" size="sm" className="h-8 text-xs font-semibold shadow-xs">
-                <Trash2 className="mr-1 h-3.5 w-3.5" />
-                Elimina marca
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent className="bg-card border-stone-200/80">
-              <AlertDialogHeader>
-                <AlertDialogTitle className="font-display text-lg tracking-tight text-[#2a1810]">Eliminare {brand.name}?</AlertDialogTitle>
-                <AlertDialogDescription className="font-serif italic text-muted-foreground">
-                  Questa azione è definitiva. Tutti i modelli di cantini, bassi e tensioni associati verranno cancellati dal database locale.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel className="border-stone-300">Annulla</AlertDialogCancel>
-                <AlertDialogAction
-                  className="bg-destructive hover:bg-destructive/90 text-white font-semibold"
-                  onClick={() => {
-                    lab.deleteBrand(brand.id);
-                    toast({ title: 'Marca eliminata' });
-                  }}
-                >
-                  Elimina definitivamente
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
-      </CardContent>
-    </Card>
+            >
+              <button className="btn-line !px-3 text-destructive" aria-label={`Elimina ${s.name}`}><Trash2 className="h-4 w-4" /></button>
+            </ConfirmDelete>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-function NewBrandDialog({ onCreated }: { onCreated: () => void }) {
+function BrandEditor({ brand }: { brand: Brand }) {
+  const lab = useStringLab();
+  const { toast } = useToast();
+  const materials = lab.macroMaterials || { basses: [], trebles: [] };
+
+  return (
+    <div className="space-y-10">
+      <StringList brand={brand} kind="treble" materials={materials.trebles} />
+      <StringList brand={brand} kind="bass" materials={materials.basses} />
+
+      <section>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <h3 className="text-xl font-extrabold">Tensioni</h3>
+          <TensionEditDialog
+            onSave={(data) => {
+              lab.addTension(brand.id, data);
+              toast({ title: 'Tensione aggiunta' });
+            }}
+            trigger={<button className="btn-line"><Plus className="h-4 w-4" />Aggiungi tensione</button>}
+          />
+        </div>
+        <ul className="border-t">
+          {brand.tensions.map((t, i) => (
+            <li key={`${t.label}-${i}`} className="flex items-center justify-between gap-2 border-b py-3">
+              <p className="font-bold">{t.label} <span className="font-medium text-muted-foreground">({t.code})</span></p>
+              <ConfirmDelete
+                title={`Eliminare la tensione ${t.label}?`}
+                description="Non sarà più selezionabile per questa marca."
+                onConfirm={() => {
+                  lab.deleteTension(brand.id, i);
+                  toast({ title: 'Tensione eliminata' });
+                }}
+              >
+                <button className="btn-line !px-3 text-destructive" aria-label={`Elimina tensione ${t.label}`}><Trash2 className="h-4 w-4" /></button>
+              </ConfirmDelete>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <ConfirmDelete
+        title={`Eliminare ${brand.name}?`}
+        description="Cantini, bassi e tensioni di questa marca verranno cancellati da questo dispositivo."
+        onConfirm={() => {
+          lab.deleteBrand(brand.id);
+          toast({ title: 'Marca eliminata' });
+        }}
+      >
+        <button className="btn-line text-destructive"><Trash2 className="h-4 w-4" />Elimina la marca {brand.name}</button>
+      </ConfirmDelete>
+    </div>
+  );
+}
+
+function NewBrandDialog({ onCreated }: { onCreated: (id: string) => void }) {
   const lab = useStringLab();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -358,20 +281,18 @@ function NewBrandDialog({ onCreated }: { onCreated: () => void }) {
     toast({ title: 'Marca creata', description: name.trim() });
     setName('');
     setOpen(false);
-    onCreated();
+    onCreated(id);
   };
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button size="sm" variant="outline" className="border-stone-300 hover:bg-primary/10 hover:text-primary font-semibold transition-all duration-150 active:scale-95">
-          <Plus className="mr-1.5 h-4 w-4" />Nuova marca
-        </Button>
+        <button className="btn-line"><Plus className="h-4 w-4" />Nuova marca</button>
       </AlertDialogTrigger>
-      <AlertDialogContent className="bg-card border-stone-200/80">
+      <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="font-display text-lg tracking-tight text-[#2a1810]">Nuovo Produttore</AlertDialogTitle>
-          <AlertDialogDescription className="font-serif italic text-muted-foreground">
+          <AlertDialogTitle>Nuovo Produttore</AlertDialogTitle>
+          <AlertDialogDescription>
             Aggiungi una nuova marca di corde al catalogo personale.
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -380,8 +301,8 @@ function NewBrandDialog({ onCreated }: { onCreated: () => void }) {
           <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="es. Hannabach / Knobloch / Aquila" />
         </div>
         <AlertDialogFooter>
-          <AlertDialogCancel className="border-stone-300">Annulla</AlertDialogCancel>
-          <AlertDialogAction className="bg-primary hover:bg-[#b0451e] text-white font-semibold" onClick={handleCreate}>Crea</AlertDialogAction>
+          <AlertDialogCancel>Annulla</AlertDialogCancel>
+          <AlertDialogAction onClick={handleCreate}>Crea</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -392,7 +313,8 @@ export function DatabaseEditorView() {
   const lab = useStringLab();
   const { toast } = useToast();
   const brands = lab.brands || [];
-  const [tick, setTick] = useState(0);
+  const [brandId, setBrandId] = useState('');
+  const brand = brands.find((b) => b.id === brandId) ?? brands[0];
 
   const handleExport = async () => {
     const json = await lab.exportJSON();
@@ -409,15 +331,16 @@ export function DatabaseEditorView() {
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = '';
+    if (!window.confirm('Importando il backup sostituisci marche e set salvati su questo dispositivo. Continuare?')) return;
     const reader = new FileReader();
     reader.onload = async (ev) => {
       try {
         const json = ev.target?.result as string;
         await lab.importJSON(json);
         toast({ title: 'Dati ripristinati correttamente' });
-        setTick((t) => t + 1);
       } catch {
-        toast({ title: 'Importazione non riuscita', description: 'Il file selezionato non è un JSON valido.', variant: 'destructive' });
+        toast({ title: 'Importazione non riuscita', description: 'Il file non è un backup di StringLab. I tuoi dati non sono cambiati.', variant: 'destructive' });
       }
     };
     reader.readAsText(file);
@@ -441,40 +364,32 @@ export function DatabaseEditorView() {
   };
 
   return (
-    <div className="space-y-6 pb-6" key={tick}>
-      <div className="space-y-1">
-        <h2 className="font-display text-2xl font-bold tracking-tight text-[#2a1810]">Gestione Database</h2>
-        <p className="font-serif text-sm italic text-muted-foreground text-balance">
-          Personalizza catalogo, materiali, tensioni ed effettua backup completi.
-        </p>
+    <div>
+      <h1 className="page-title">I tuoi dati</h1>
+      <p className="mt-3 max-w-xl text-muted-foreground">
+        Tutto resta in questo browser. Esporta un backup prima di modificare o cambiare dispositivo.
+      </p>
+
+      <div className="mt-6 flex flex-wrap gap-2">
+        <button onClick={handleExport} className="btn-primary"><Download className="h-4 w-4" />Esporta backup (JSON)</button>
+        <label className="btn-line cursor-pointer focus-within:border-primary">
+          <input type="file" accept="application/json" onChange={handleImport} className="sr-only" />
+          <Upload className="h-4 w-4" />Importa backup
+        </label>
+        <button onClick={handleExportCSV} className="btn-line"><Download className="h-4 w-4" />Set salvati in CSV</button>
       </div>
 
-      {/* Import / Export Card */}
-      <Card className="border-stone-200/80 bg-card/95 shadow-xs backdrop-blur-xs">
-        <CardContent className="flex flex-wrap gap-2.5 p-4">
-          <Button onClick={handleExport} variant="outline" size="sm" className="border-stone-300 hover:bg-primary/10 hover:text-primary font-semibold transition-all duration-150 active:scale-95">
-            <Download className="mr-1.5 h-4 w-4" />Esporta JSON
-          </Button>
-          <Button onClick={handleExportCSV} variant="outline" size="sm" className="border-stone-300 hover:bg-primary/10 hover:text-primary font-semibold transition-all duration-150 active:scale-95">
-            <Download className="mr-1.5 h-4 w-4" />Esporta CSV
-          </Button>
-          <label>
-            <input type="file" accept="application/json" onChange={handleImport} className="hidden" />
-            <Button variant="outline" size="sm" asChild className="cursor-pointer border-stone-300 hover:bg-primary/10 hover:text-primary font-semibold transition-all duration-150 active:scale-95">
-              <span><Upload className="mr-1.5 h-4 w-4" />Importa JSON</span>
-            </Button>
-          </label>
-          <NewBrandDialog onCreated={() => setTick((t) => t + 1)} />
-        </CardContent>
-      </Card>
-
-      {/* Brand editors */}
-      <div className="max-h-[60vh] space-y-4 overflow-y-auto overscroll-contain pr-0.5">
+      <div className="mt-12 flex flex-wrap items-center gap-2">
         {brands.map((b) => (
-          <BrandEditor key={b.id} brand={b} />
+          <label key={b.id} className="choice">
+            <input type="radio" name="editor-brand" checked={b.id === brand?.id} onChange={() => setBrandId(b.id)} />
+            {b.name}
+          </label>
         ))}
+        <NewBrandDialog onCreated={setBrandId} />
       </div>
+
+      <div className="mt-8 max-w-3xl">{brand && <BrandEditor key={brand.id} brand={brand} />}</div>
     </div>
   );
 }
-
